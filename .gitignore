@@ -1,0 +1,9 @@
+node_modules/
+datos/
+*.db
+*.db-*
+*.xlsx
+!test/fixtures/hoja.xlsx
+.env
+*.json.key
+google*.json

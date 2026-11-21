@@ -1,0 +1,35 @@
+name: Pruebas e imagen
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Sin datos ni claves en el repositorio
+        run: bash deploy/comprobar_limpio.sh
+  imagen:
+    needs: pruebas
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construir y publicar
+        run: |
+          IMG=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/menu-casa
+          VER=$(node -p "require('./package.json').version")-${GITHUB_SHA::7}
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build -f deploy/Containerfile --build-arg VERSION=$VER \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            -t $IMG:latest -t $IMG:$VER .
+          docker push $IMG:latest
+          docker push $IMG:$VER

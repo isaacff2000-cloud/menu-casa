@@ -1,0 +1,288 @@
+{
+ "categories": {
+  "results": [
+   {
+    "id": 1,
+    "name": "Fruta y verdura",
+    "categories": [
+     {
+      "id": 101,
+      "name": "Verdura"
+     }
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Carne",
+    "categories": [
+     {
+      "id": 301,
+      "name": "Aves y pollo"
+     }
+    ]
+   },
+   {
+    "id": 6,
+    "name": "Huevos, leche y mantequilla",
+    "categories": [
+     {
+      "id": 601,
+      "name": "Mantequilla y margarina"
+     }
+    ]
+   },
+   {
+    "id": 12,
+    "name": "Aceite, especias y salsas",
+    "categories": [
+     {
+      "id": 1201,
+      "name": "Aceite, vinagre y sal"
+     }
+    ]
+   },
+   {
+    "id": 26,
+    "name": "Limpieza y hogar",
+    "categories": [
+     {
+      "id": 2601,
+      "name": "Lejía y líquidos fuertes"
+     }
+    ]
+   }
+  ]
+ },
+ "detail": {
+  "101": {
+   "id": 101,
+   "name": "Verdura",
+   "categories": [
+    {
+     "id": 1011,
+     "name": "Patata",
+     "products": [
+      {
+       "id": "901",
+       "display_name": "Patatas",
+       "packaging": "Malla",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "5.5",
+        "unit_size": 5,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "1.1",
+        "reference_format": "kg",
+        "approx_size": false
+       }
+      },
+      {
+       "id": "902",
+       "display_name": "Cebollas",
+       "packaging": "Malla",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "1.5",
+        "unit_size": 1,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "1.5",
+        "reference_format": "kg",
+        "approx_size": false
+       }
+      },
+      {
+       "id": "903",
+       "display_name": "Calabacín verde",
+       "packaging": "Pieza",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "0.74",
+        "unit_size": 0.39,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "1.897",
+        "reference_format": "kg",
+        "approx_size": true
+       }
+      },
+      {
+       "id": "904",
+       "display_name": "Calabacín blanco",
+       "packaging": "Pieza",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "0.9",
+        "unit_size": 0.4,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "2.25",
+        "reference_format": "kg",
+        "approx_size": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "301": {
+   "id": 301,
+   "name": "Aves y pollo",
+   "categories": [
+    {
+     "id": 3011,
+     "name": "Pollo",
+     "products": [
+      {
+       "id": "911",
+       "display_name": "Pollo entero",
+       "packaging": "Bandeja",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "6.65",
+        "unit_size": 1.9,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "3.5",
+        "reference_format": "kg",
+        "approx_size": true
+       }
+      },
+      {
+       "id": "912",
+       "display_name": "Muslos de pollo deshuesados con piel",
+       "packaging": "Bandeja",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "2.93",
+        "unit_size": 0.5,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "5.86",
+        "reference_format": "kg",
+        "approx_size": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "601": {
+   "id": 601,
+   "name": "Mantequilla y margarina",
+   "categories": [
+    {
+     "id": 6011,
+     "name": "Nata",
+     "products": [
+      {
+       "id": "999",
+       "display_name": "Nata ligera para cocinar Hacendado",
+       "packaging": "Pack-3",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "1.85",
+        "unit_size": 0.6,
+        "size_format": "l",
+        "total_units": 3,
+        "unit_name": null,
+        "reference_price": "3.083",
+        "reference_format": "l",
+        "approx_size": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "1201": {
+   "id": 1201,
+   "name": "Aceite, vinagre y sal",
+   "categories": [
+    {
+     "id": 12011,
+     "name": "Sal",
+     "products": [
+      {
+       "id": "921",
+       "display_name": "Sal fina Hacendado",
+       "packaging": "Paquete",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "0.45",
+        "unit_size": 1,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "0.45",
+        "reference_format": "kg",
+        "approx_size": false
+       }
+      },
+      {
+       "id": "922",
+       "display_name": "Sal gruesa Hacendado",
+       "packaging": "Paquete",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "0.45",
+        "unit_size": 1,
+        "size_format": "kg",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "0.45",
+        "reference_format": "kg",
+        "approx_size": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "2601": {
+   "id": 2601,
+   "name": "Lejía y líquidos fuertes",
+   "categories": [
+    {
+     "id": 26011,
+     "name": "Lejía",
+     "products": [
+      {
+       "id": "931",
+       "display_name": "Lejía normal Tradicional Bosque Verde",
+       "packaging": "Botella",
+       "thumbnail": null,
+       "share_url": null,
+       "price_instructions": {
+        "unit_price": "1.1",
+        "unit_size": 2,
+        "size_format": "l",
+        "total_units": null,
+        "unit_name": null,
+        "reference_price": "0.55",
+        "reference_format": "l",
+        "approx_size": false
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

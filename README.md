@@ -1,0 +1,40 @@
+# Menú semanal · servidor de casa
+
+Menú de la semana, lista de la compra de Mercadona y despensa para dos personas, en un portátil
+que está siempre encendido. Los móviles usan una app web instalable a través de Tailscale:
+nada queda publicado en internet.
+
+Este repositorio solo tiene código: ningún dato, receta, correo ni clave. Los datos viven en
+`~/.local/share/menu-casa` del portátil.
+
+## Qué hace (fase 1)
+
+- Base de datos SQLite con recetas, ingredientes, menú, compra, extras, habituales y despensa.
+- Importa la hoja de Google antigua (descargada como `.xlsx`).
+- Catálogo completo de Mercadona cada día a las 6:00, con historial de precios (API de su web, no oficial).
+- Enlace automático de cada ingrediente con un producto de Mercadona y candidatos para revisar.
+- API con cambios en directo (SSE) y operaciones que no se repiten aunque lleguen dos veces.
+- Copia de seguridad cada noche (30 días).
+
+## Instalar en el portátil (Bazzite / Fedora Atomic)
+
+1. `ujust enable-tailscale`, reiniciar si lo pide, y `sudo tailscale up`.
+2. Descargar la hoja de Google como Excel (Archivo › Descargar › Microsoft Excel).
+3. Ejecutar:
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/isaacff2000-cloud/menu-casa/main/deploy/instalar.sh
+   bash instalar.sh ~/Descargas/hoja.xlsx
+   ```
+
+El script instala el servicio de Podman (arranca solo, se reinicia si falla y se actualiza
+solo con cada versión nueva), lo publica en vuestra red de Tailscale y, si queréis, evita que
+el portátil se suspenda.
+
+## Desarrollo
+
+```bash
+npm test                                   # pruebas (Node 22.13 o superior, sin dependencias)
+node src/cli.js importar hoja.xlsx         # datos en ./datos
+node src/cli.js servir                     # http://127.0.0.1:8787
+bash deploy/comprobar_limpio.sh            # que no se cuele nada privado
+```
