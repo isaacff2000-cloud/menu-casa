@@ -119,6 +119,14 @@ export function enlazarTodo(db, { soloSinEnlace = false } = {}) {
       if (soloSinEnlace && ing.producto) continue;
       const cands = candidatos(ing, productos);
       const actual = ing.producto && porId.get(ing.producto);
+      // Un producto "de tienda" puesto en la importación pasa a Mercadona si aparece en el catálogo
+      // (claro → automático; con dudas → el mejor, para revisar). Los elegidos a mano quedan "revisado".
+      if (actual && ing.enlace === 'tienda' && cands.length) {
+        const v = veredicto(cands), p = porId.get(cands[0].id);
+        res[v]++;
+        upd.run(p.id, porEnvase(p, ing.unidad), v, cands[0].puntos, JSON.stringify(cands), ing.id);
+        continue;
+      }
       if (actual && ['revisado', 'previo', 'tienda'].includes(ing.enlace)) {
         res[ing.enlace]++;
         upd.run(ing.producto, ing.por_envase ?? porEnvase(actual, ing.unidad), ing.enlace, ing.enlace_conf, JSON.stringify(cands), ing.id);

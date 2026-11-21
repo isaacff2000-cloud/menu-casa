@@ -109,7 +109,9 @@ test('envases: cuánto trae cada producto', () => {
   assert.equal(porEnvase(calabacin, 'g'), 390);
   assert.equal(porEnvase(nata, 'ml'), 600);
   assert.equal(porEnvase(nata, 'ud'), 3);
-  assert.equal(textoEnvase(nata), 'Pack-3 · 3 ud · 0,6 l');
+  assert.equal(textoEnvase(nata), 'Pack-3 · 3 ud · 600 ml');
+  assert.equal(textoEnvase(patatas), 'Malla · 5 kg');
+  assert.equal(N.cantidad(0.4, 'g'), '0,4 g');
 });
 
 test('raciones, guarniciones y lista por producto', () => {

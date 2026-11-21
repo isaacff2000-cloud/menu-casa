@@ -51,6 +51,7 @@ const ordenes = {
   async mercadona() {
     const crudo = arg ? JSON.parse(readFileSync(arg, 'utf8')) : null;
     await actualizarMercadona(db, { crudo, log });
+    log('Enlaces:', JSON.stringify(enlazarTodo(db)));
   },
   async enlazar() { log(JSON.stringify(enlazarTodo(db, { soloSinEnlace: arg === '--solo-sin' }))); },
   async copia() { log('Copia:', copiaLocal(db, COPIAS)); },

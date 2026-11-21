@@ -93,31 +93,7 @@ export function normalizar(crudo) {
   return [...vistos.values()];
 }
 
-/** Texto del envase: "Malla · 5 kg", "Pack-3 · 3 latas · 0,225 kg". */
-export function textoEnvase(p) {
-  const fmt = (x) => String(+x.toFixed(3)).replace('.', ',');
-  const partes = [];
-  if (p.envase) partes.push(p.envase);
-  if (p.uds) partes.push(`${p.uds} ${p.nombre_uds || 'ud'}`);
-  if (p.tam != null && !(p.tam_formato === 'ud' && p.uds)) partes.push(`${p.aprox ? '≈ ' : ''}${fmt(p.tam)} ${p.tam_formato || ''}`.trim());
-  return partes.join(' · ');
-}
-
-/**
- * Cuánto de un ingrediente (en g, ml o ud) trae un envase del producto. null si no se puede saber.
- * 1 malla de 5 kg = 5000 g · 1 aguacate (pieza ≈0,18 kg) = 1 ud o 180 g · pack de 6 latas = 6 ud.
- */
-export function porEnvase(p, unidad) {
-  if (!p) return null;
-  const peso = p.tam_formato === 'kg' || p.tam_formato === 'l' ? p.tam * 1000 : null;
-  if (unidad === 'g' || unidad === 'ml') return peso;
-  if (unidad === 'ud') {
-    if (p.uds) return p.uds;
-    if (p.tam_formato === 'ud' && p.tam) return p.tam;
-    return 1;
-  }
-  return null;
-}
+export { textoEnvase, porEnvase } from './nucleo.js';
 
 const SQL_UPSERT = `INSERT INTO producto (id, nombre, envase, precio, tam, tam_formato, uds, nombre_uds, precio_ref, ref_formato, aprox, cat0, cat1, cat2, orden, imagen, url, origen, activo, visto, alta)
   VALUES (:id, :nombre, :envase, :precio, :tam, :tam_formato, :uds, :nombre_uds, :precio_ref, :ref_formato, :aprox, :cat0, :cat1, :cat2, :orden, :imagen, :url, 'mercadona', 1, :fecha, :fecha)

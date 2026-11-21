@@ -7,7 +7,7 @@ import { avisos, ultimoSeq, leerMeta } from './db.js';
 import { cargarEstado } from './estado.js';
 import { aplicar } from './ops.js';
 import { actualizarMercadona } from './mercadona.js';
-import { fichas, normalizar } from './enlazar.js';
+import { fichas, normalizar, enlazarTodo } from './enlazar.js';
 import * as N from './nucleo.js';
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -67,7 +67,7 @@ export function crearServidor({ db, carpetaWeb, version = 'dev', log = console.l
     'GET /api/estado': (req, res) => {
       const seq = ultimoSeq(db);
       if (req.headers['if-none-match'] === `"${seq}"`) { res.writeHead(304); res.end(); return undefined; }
-      json(res, 200, cargarEstado(db), { ETag: `"${seq}"` });
+      json(res, 200, { ...cargarEstado(db), yo: quien(db, req) }, { ETag: `"${seq}"` });
       return undefined;
     },
     'GET /api/lista': (req, res, url) => {
@@ -85,7 +85,7 @@ export function crearServidor({ db, carpetaWeb, version = 'dev', log = console.l
     },
     'POST /api/mercadona': async () => {
       if (!mercadonaEnMarcha) {
-        mercadonaEnMarcha = actualizarMercadona(db, { fetchFn, log }).finally(() => { mercadonaEnMarcha = null; });
+        mercadonaEnMarcha = actualizarMercadona(db, { fetchFn, log }).then((r) => { enlazarTodo(db); return r; }).finally(() => { mercadonaEnMarcha = null; });
       }
       const r = await mercadonaEnMarcha;
       return { productos: r.productos, nuevos: r.nuevos, cambios: r.cambios.length, desaparecidos: r.desaparecidos };
@@ -99,8 +99,15 @@ export function crearServidor({ db, carpetaWeb, version = 'dev', log = console.l
     },
   };
 
+  const COMPARTIDOS = { '/nucleo.js': new URL('./nucleo.js', import.meta.url) };
   async function estatico(req, res, ruta) {
-    let rel = decodeURIComponent(ruta);
+    if (COMPARTIDOS[ruta]) {
+      res.writeHead(200, { 'Content-Type': TIPOS['.js'], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      res.end(await readFile(COMPARTIDOS[ruta]));
+      return;
+    }
+    let rel;
+    try { rel = decodeURIComponent(ruta); } catch { res.writeHead(400); res.end(); return; }
     if (rel.endsWith('/')) rel += 'index.html';
     const fichero = normalize(join(carpetaWeb, rel));
     if (!fichero.startsWith(normalize(carpetaWeb))) { res.writeHead(403); res.end(); return; }
@@ -108,7 +115,7 @@ export function crearServidor({ db, carpetaWeb, version = 'dev', log = console.l
     try { if (!(await stat(f)).isFile()) throw new Error(); } catch { f = join(carpetaWeb, 'index.html'); }
     try {
       const datos = await readFile(f);
-      const sinCache = /(index\.html|sw\.js|\.webmanifest)$/.test(f);
+      const sinCache = /(\.html|\.js|\.css|\.webmanifest)$/.test(f);
       res.writeHead(200, { 'Content-Type': TIPOS[extname(f)] || 'application/octet-stream', 'Cache-Control': sinCache ? 'no-cache' : 'public, max-age=3600',
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
       res.end(req.method === 'HEAD' ? undefined : datos);

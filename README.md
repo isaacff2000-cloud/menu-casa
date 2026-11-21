@@ -7,7 +7,7 @@ nada queda publicado en internet.
 Este repositorio solo tiene código: ningún dato, receta, correo ni clave. Los datos viven en
 `~/.local/share/menu-casa` del portátil.
 
-## Qué hace (fase 1)
+## Qué hace
 
 - Base de datos SQLite con recetas, ingredientes, menú, compra, extras, habituales y despensa.
 - Importa la hoja de Google antigua (descargada como `.xlsx`).
@@ -15,6 +15,9 @@ Este repositorio solo tiene código: ningún dato, receta, correo ni clave. Los 
 - Enlace automático de cada ingrediente con un producto de Mercadona y candidatos para revisar.
 - API con cambios en directo (SSE) y operaciones que no se repiten aunque lleguen dos veces.
 - Copia de seguridad cada noche (30 días).
+- App web instalable (Android e iPhone): menú de la semana con sugerencias, guarniciones y quién come;
+  lista de la compra por pasillos con fotos y precios de Mercadona, compartida en directo; extras del
+  catálogo completo (limpieza, higiene…); recetas; revisión de productos; funciona sin cobertura.
 
 ## Instalar en el portátil (Bazzite / Fedora Atomic)
 
@@ -37,4 +40,5 @@ npm test                                   # pruebas (Node 22.13 o superior, sin
 node src/cli.js importar hoja.xlsx         # datos en ./datos
 node src/cli.js servir                     # http://127.0.0.1:8787
 bash deploy/comprobar_limpio.sh            # que no se cuele nada privado
+python3 test/e2e_app.py                    # la app en dos móviles a la vez (Playwright)
 ```

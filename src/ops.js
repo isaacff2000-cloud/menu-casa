@@ -64,6 +64,69 @@ export const OPS = {
     db.prepare(`INSERT INTO habitual (producto, cada, cantidad, activo) VALUES (?, ?, ?, 1)
       ON CONFLICT(producto) DO UPDATE SET cada = excluded.cada, cantidad = excluded.cantidad, activo = 1`).run(o.producto, o.cada ?? null, Number(o.cantidad) || 1);
   },
+  'receta.guardar'(db, o) {
+    const r = o.receta || {};
+    const nombre = String(r.nombre || '').trim();
+    exigir(nombre, 'La receta necesita un nombre');
+    const otra = db.prepare('SELECT id FROM receta WHERE nombre = ? AND id IS NOT ?').get(nombre, r.id ?? null);
+    exigir(!otra, `Ya hay una receta llamada "${nombre}"`);
+    const tipos = Array.isArray(r.tipos) ? r.tipos.join(', ') : r.tipos || null;
+    let id = r.id;
+    if (id) {
+      exigir(db.prepare('SELECT 1 FROM receta WHERE id = ?').get(id), 'Esa receta no existe');
+      db.prepare('UPDATE receta SET nombre = ?, tipos = ?, proteina = ?, raciones = ?, tiempo = ?, etiquetas = ?, notas = ?, excluida = ? WHERE id = ?')
+        .run(nombre, tipos, r.proteina || null, r.raciones || null, r.tiempo || null, r.etiquetas || null, r.notas || null, r.excluida ? 1 : 0, id);
+    } else {
+      id = Number(db.prepare('INSERT INTO receta (id, nombre, tipos, proteina, raciones, tiempo, etiquetas, notas, excluida) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(o.idNuevo ?? null, nombre, tipos, r.proteina || null, r.raciones || null, r.tiempo || null, r.etiquetas || null, r.notas || null, r.excluida ? 1 : 0).lastInsertRowid);
+    }
+    if (Array.isArray(r.ingredientes)) {
+      db.prepare('DELETE FROM receta_ing WHERE receta = ?').run(id);
+      const ins = db.prepare('INSERT INTO receta_ing (receta, ingrediente, cantidad) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET cantidad = excluded.cantidad');
+      for (const l of r.ingredientes) {
+        exigir(db.prepare('SELECT 1 FROM ingrediente WHERE id = ?').get(l.ing), `El ingrediente ${l.ing} no existe`);
+        exigir(Number(l.cant) > 0, 'Cada ingrediente necesita una cantidad mayor que 0');
+        ins.run(id, l.ing, Number(l.cant));
+      }
+    }
+  },
+  'receta.borrar'(db, o) {
+    const usada = db.prepare('SELECT COUNT(*) n FROM plan WHERE receta = ? OR guarnicion = ?').get(o.receta, o.receta).n;
+    exigir(!usada, 'Esa receta está en algún menú: quítala de ahí antes de borrarla');
+    db.prepare('DELETE FROM receta WHERE id = ?').run(o.receta);
+  },
+  'ingrediente.guardar'(db, o) {
+    const i = o.ingrediente || {};
+    const nombre = String(i.nombre || '').trim();
+    exigir(nombre, 'El ingrediente necesita un nombre');
+    exigir(['g', 'ml', 'ud'].includes(i.unidad), 'La unidad tiene que ser g, ml o ud');
+    if (i.producto) exigir(db.prepare('SELECT 1 FROM producto WHERE id = ?').get(i.producto), 'Ese producto no existe');
+    const otro = db.prepare('SELECT id FROM ingrediente WHERE nombre = ? AND id IS NOT ?').get(nombre, i.id ?? null);
+    exigir(!otro, `Ya hay un ingrediente llamado "${nombre}"`);
+    const vals = [nombre, i.unidad, i.producto || null, Number(i.por_envase) || null, i.producto ? 'revisado' : 'sin', i.basico ? 1 : 0,
+      Number(i.fijo) || null, i.incluido_en || null, Number(i.dura_dias) || null, i.notas || null];
+    if (i.id) {
+      exigir(db.prepare('SELECT 1 FROM ingrediente WHERE id = ?').get(i.id), 'Ese ingrediente no existe');
+      db.prepare('UPDATE ingrediente SET nombre = ?, unidad = ?, producto = ?, por_envase = ?, enlace = ?, basico = ?, fijo = ?, incluido_en = ?, dura_dias = ?, notas = ? WHERE id = ?').run(...vals, i.id);
+    } else {
+      db.prepare('INSERT INTO ingrediente (nombre, unidad, producto, por_envase, enlace, basico, fijo, incluido_en, dura_dias, notas, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(...vals, o.idNuevo ?? null);
+    }
+  },
+  'persona.guardar'(db, o) {
+    exigir(String(o.nombre || '').trim(), 'Falta el nombre');
+    db.prepare('UPDATE persona SET racion = ?, login = ?, notas = ? WHERE nombre = ?').run(Number(o.racion) || 1, o.login || null, o.notas || null, o.nombre);
+  },
+  'rutina.poner'(db, o) {
+    exigir(DIAS.includes(o.dia), 'Día desconocido');
+    comida(db, o.comida);
+    db.prepare('INSERT OR REPLACE INTO rutina (dia, comida, comen) VALUES (?, ?, ?)').run(o.dia, o.comida, Array.isArray(o.comen) ? o.comen.join(', ') : o.comen || 'Nadie');
+  },
+  'config.poner'(db, o) {
+    exigir(/^[a-z_]+$|^regla:.+$/.test(o.clave || ''), 'Clave de configuración no válida');
+    if (o.valor === null) db.prepare('DELETE FROM config WHERE clave = ?').run(o.clave);
+    else db.prepare('INSERT INTO config (clave, valor, nota) VALUES (?, ?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, nota = COALESCE(excluded.nota, config.nota)')
+      .run(o.clave, String(o.valor), o.nota ?? null);
+  },
   'habitual.quitar'(db, o) { db.prepare('UPDATE habitual SET activo = 0 WHERE producto = ?').run(o.producto); },
   'habitual.acabado'(db, o) { db.prepare('UPDATE habitual SET acabado = 1 WHERE producto = ?').run(o.producto); },
 };
@@ -79,7 +142,7 @@ export function aplicar(db, ops, por) {
     try {
       transaccion(db, () => {
         fn(db, { ...o, por });
-        const { id: _i, ...datos } = o;
+        const { id: _i, productoDatos: _p, ...datos } = o;
         const seq = registrar(db, o.tipo, datos, por);
         db.prepare('INSERT INTO op (id, seq, ts) VALUES (?, ?, ?)').run(id, seq, ahora());
       });

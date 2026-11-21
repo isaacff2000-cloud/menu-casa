@@ -4,6 +4,7 @@ import { readdirSync, unlinkSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { leerMeta, ponerMeta, registrar } from './db.js';
 import { actualizarMercadona } from './mercadona.js';
+import { enlazarTodo } from './enlazar.js';
 
 export const ZONA = 'Europe/Madrid';
 export function horaLocal(d = new Date()) {
@@ -25,7 +26,7 @@ export function copiaLocal(db, carpeta, { dias = 30, fecha = horaLocal().fecha }
 }
 
 const TAREAS = [
-  { nombre: 'mercadona', hora: 6 * 60, fn: (ctx) => actualizarMercadona(ctx.db, { log: ctx.log }) },
+  { nombre: 'mercadona', hora: 6 * 60, fn: async (ctx) => { const r = await actualizarMercadona(ctx.db, { log: ctx.log }); enlazarTodo(ctx.db); return r; } },
   { nombre: 'copia', hora: 3 * 60 + 30, fn: (ctx) => ({ archivo: copiaLocal(ctx.db, ctx.carpetaCopias) }) },
 ];
 
