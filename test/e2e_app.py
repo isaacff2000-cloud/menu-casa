@@ -111,9 +111,33 @@ async def main():
             comprobar(await lej.count() == 0, 'la lejía aún no está')
             await isaac.get_by_role('button', name='＋ Añadir').click()
             await isaac.locator('.hoja input[type=search]').type('lejia')
-            await isaac.locator('.opciones button.producto', has_text='Lejía').click()
+            fila_lejia = isaac.locator('.hoja .fila-producto', has_text='Lejía normal')
+            await fila_lejia.locator('button.mas').click()
+            await fila_lejia.get_by_role('button', name='Más').click()
+            comprobar(await esperar(lambda: asyncio.sleep(0, any(x['producto'] == '931' and x['cantidad'] == 2 for x in api('/api/estado')['extras']))),
+                      'con + se suma otra unidad en vez de repetir la línea')
+            await fila_lejia.get_by_role('button', name='Menos').click()
+            # Por secciones del catálogo, sin buscar
+            await isaac.get_by_role('tab', name='🗂️ Secciones').click()
+            await isaac.locator('.secciones button').first.click()
+            primera = isaac.locator('.hoja .lista-productos .fila-producto').first
+            await primera.wait_for()
+            nombre_sec = (await primera.locator('.nombre > span').inner_text()).strip()
+            await primera.locator('button.mas').click()
             await isaac.keyboard.press('Escape')
             comprobar(await esperar(lambda: linea(isaac, 'Lejía normal').count()), 'añade un producto del catálogo (limpieza)')
+            comprobar(await esperar(lambda: linea(isaac, nombre_sec).count()), 'añade un producto eligiendo por secciones')
+            comprobar(not (await linea(isaac, 'Lejía normal').locator('strong').inner_text()).startswith('2 ×'), 'con − se resta la unidad')
+            # La semana siguiente, lo de otras veces se vuelve a pedir de un toque
+            await isaac.get_by_role('button', name='Semana siguiente').click()
+            await isaac.get_by_role('button', name='＋ Añadir').click()
+            await isaac.get_by_role('tab', name='🕘 Otras veces').click()
+            await isaac.locator('.hoja .fila-producto', has_text='Lejía normal').locator('button.mas').click()
+            await isaac.get_by_role('tab', name='🔍 Buscar').click()
+            await isaac.keyboard.press('Escape')
+            comprobar(await esperar(lambda: asyncio.sleep(0, any(x['producto'] == '931' and x['semana'] == '2026-01-10' for x in api('/api/estado')['extras']))),
+                      'repetir desde «Otras veces» lo añade a la semana que se ve')
+            await isaac.get_by_role('button', name='Semana anterior').click()
 
             print('Sin cobertura')
             await ci.set_offline(True)

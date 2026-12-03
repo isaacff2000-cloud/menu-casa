@@ -76,7 +76,29 @@ export function crearServidor({ db, carpetaWeb, version = 'dev', log = console.l
       const l = N.lista(e, semana);
       return { ...l, productos: Object.fromEntries(l.lineas.map((x) => [x.producto, e.productos[x.producto]])) };
     },
-    'GET /api/catalogo': (req, res, url) => buscar(url.searchParams.get('q') || '', Math.min(100, Number(url.searchParams.get('limite')) || 30)),
+    'GET /api/catalogo': (req, res, url) => {
+      const limite = Math.min(300, Number(url.searchParams.get('limite')) || 30);
+      const cat0 = url.searchParams.get('cat0');
+      if (cat0) {
+        // Una sección del catálogo, en el orden de la web de Mercadona
+        const cat1 = url.searchParams.get('cat1');
+        return db.prepare(`SELECT * FROM producto WHERE activo = 1 AND cat0 = ? AND (? IS NULL OR cat1 = ?)
+          ORDER BY orden IS NULL, orden, nombre LIMIT ?`).all(cat0, cat1, cat1, limite);
+      }
+      return buscar(url.searchParams.get('q') || '', Math.min(100, limite));
+    },
+    'GET /api/catalogo/secciones': () => {
+      const filas = db.prepare(`SELECT cat0, cat1, COUNT(*) AS n, MIN(orden) AS o FROM producto
+        WHERE activo = 1 AND cat0 IS NOT NULL GROUP BY cat0, cat1 ORDER BY o IS NULL, o, cat0, cat1`).all();
+      const secciones = [];
+      for (const f of filas) {
+        let s = secciones.find((x) => x.nombre === f.cat0);
+        if (!s) secciones.push(s = { nombre: f.cat0, n: 0, sub: [] });
+        s.n += f.n;
+        if (f.cat1) s.sub.push({ nombre: f.cat1, n: f.n });
+      }
+      return secciones;
+    },
     'POST /api/ops': async (req) => {
       const cuerpo = await leerCuerpo(req);
       const ops = Array.isArray(cuerpo.ops) ? cuerpo.ops : [];

@@ -2,7 +2,7 @@ import { h, render } from './vendor/preact.js';
 import { useState, useEffect, useMemo, useRef } from './vendor/hooks.js';
 import htm from './vendor/htm.js';
 import * as N from './nucleo.js';
-import { S, suscribir, iniciar, hacer, idNuevo, buscarCatalogo, mensaje } from './almacen.js';
+import { S, suscribir, iniciar, hacer, idNuevo, buscarCatalogo, catalogoSeccion, seccionesCatalogo, mensaje } from './almacen.js';
 
 const html = htm.bind(h);
 const DIAS = N.DIAS;
@@ -255,6 +255,11 @@ function Compra({ e, semana, ponerSemana }) {
         const ideas = e.recetas.filter((r) => !enMenu.has(r.id) && !N.excluida(e, r) && r.ingredientes.some((l) => l.ing === i.id)).slice(0, 3);
         return sobra > 0 && html`<p class="ayuda">Del envase sobrará ≈ ${N.cantidad(sobra, i.unidad)}.${ideas.length ? ` Para aprovecharlo (no está en el menú): ${ideas.map((r) => r.nombre).join(', ')}.` : ''}</p>`;
       })()}
+      ${menuLinea.esExtra && (() => {
+        const x = e.extras.find((y) => y.id === menuLinea.id);
+        return x && html`<div class="fila"><span>Cantidad</span><${Paso} valor=${x.cantidad || 1} min=${1}
+          poner=${(v) => hacer({ tipo: 'extra.cantidad', idExtra: x.id, cantidad: Math.max(1, v) })} /></div>`;
+      })()}
       ${menuLinea.sinEquivalencia && html`<p class="nota-aviso">No sabemos cuánto trae un envase: se cuenta 1 por semana. Ajústalo en Recetas › ingrediente.</p>`}
       <div class="lista-botones">
         <button onClick=${() => { marcar(menuLinea.clave, 'carro'); setMenuLinea(null); }}>✓ En el carro</button>
@@ -268,7 +273,7 @@ function Compra({ e, semana, ponerSemana }) {
   </div>`;
 }
 
-function Buscador({ alElegir, textoLibre, placeholder = 'Buscar en Mercadona…' }) {
+function Buscador({ alElegir, textoLibre, pintar, placeholder = 'Buscar en Mercadona…' }) {
   const [q, setQ] = useState('');
   const [res, setRes] = useState([]);
   const [estado, setEstado] = useState('');
@@ -289,7 +294,7 @@ function Buscador({ alElegir, textoLibre, placeholder = 'Buscar en Mercadona…'
     ${estado && html`<p class="ayuda">${estado === 'buscando' ? 'Buscando…' : 'Sin conexión: puedes añadirlo como texto.'}</p>`}
     <ul class="opciones">
       ${textoLibre && q.trim() && html`<li><button onClick=${() => textoLibre(q.trim())}><span>Añadir «${q.trim()}» sin producto</span></button></li>`}
-      ${res.map((p) => html`<li key=${p.id}><button class="producto" onClick=${() => alElegir(p)}>
+      ${res.map((p) => pintar ? html`<li key=${p.id}>${pintar(p)}</li>` : html`<li key=${p.id}><button class="producto" onClick=${() => alElegir(p)}>
         <${Foto} p=${p} tam=${40} />
         <span><span>${p.nombre}</span><small>${N.textoEnvase(p)} · ${p.cat0 || ''}</small></span>
         <strong>${p.precio != null ? N.eur(p.precio) : ''}</strong>
@@ -298,14 +303,112 @@ function Buscador({ alElegir, textoLibre, placeholder = 'Buscar en Mercadona…'
   </div>`;
 }
 
+const ICONOS_SECCION = {
+  'Aceite, especias y salsas': '🫒', 'Agua y refrescos': '🥤', Aperitivos: '🥨', 'Arroz, legumbres y pasta': '🍝',
+  'Azúcar, caramelos y chocolate': '🍫', Bebé: '🍼', Bodega: '🍷', 'Cacao, café e infusiones': '☕', Carne: '🥩',
+  'Cereales y galletas': '🍪', 'Charcutería y quesos': '🧀', Congelados: '🧊', 'Conservas, caldos y cremas': '🥫',
+  'Cuidado del cabello': '💇', 'Cuidado facial y corporal': '🧴', 'Fitoterapia y parafarmacia': '💊', 'Fruta y verdura': '🥦',
+  'Huevos, leche y mantequilla': '🥚', 'Limpieza y hogar': '🧽', Maquillaje: '💄', 'Marisco y pescado': '🐟', Mascotas: '🐾',
+  'Panadería y pastelería': '🥖', 'Pizzas y platos preparados': '🍕', 'Postres y yogures': '🍮', Zumos: '🧃',
+};
+
+/** Una fila de producto con − cantidad + que pone o quita el producto de la lista de la semana. */
+function FilaProducto({ p, x, cambiar, sub }) {
+  const n = x ? x.cantidad || 1 : 0;
+  return html`<div class=${'fila-producto' + (n ? ' en-lista' : '')}>
+    <${Foto} p=${p} tam=${44} />
+    <span class="nombre"><span>${p.nombre}</span><small>${sub ?? [N.textoEnvase(p), p.precio != null ? N.eur(p.precio) : ''].filter(Boolean).join(' · ')}</small></span>
+    ${n
+      ? html`<${Paso} valor=${n} poner=${(v) => cambiar(v - n)} min=${0} />`
+      : html`<button type="button" class="mas" aria-label=${'Añadir ' + p.nombre} onClick=${() => cambiar(1)}>＋</button>`}
+  </div>`;
+}
+
 function Anadir({ e, semana, cerrar }) {
-  const [cant, setCant] = useState(1);
-  const anadir = (datos) => { hacer({ tipo: 'extra.anadir', semana, idExtra: Math.random().toString(16).slice(2, 10), cantidad: cant, ...datos }); mensaje(`Añadido: ${datos.nombre}`); };
-  return html`<${Hoja} titulo="Añadir a la lista" cerrar=${cerrar}>
-    <div class="fila"><span>Cantidad</span><${Paso} valor=${cant} poner=${(v) => setCant(Math.max(1, v))} min=${1} /></div>
-    <${Buscador} alElegir=${(p) => anadir({ producto: p.id, productoDatos: p, nombre: p.nombre, precio: p.precio, cat: p.cat0 })}
-      textoLibre=${(t) => anadir({ nombre: t })} placeholder="Lejía, papel de cocina, yogures…" />
+  const [modo, setModo] = useGuardado('menu.anadirModo', 'buscar');
+  const deSemana = e.extras.filter((x) => x.semana === semana);
+  const delProducto = (p) => deSemana.find((x) => x.producto === p.id);
+  const delTexto = (t) => deSemana.find((x) => !x.producto && x.nombre.toLowerCase() === t.toLowerCase());
+  // Suma (o resta) unidades: si ya está en la lista cambia la cantidad, si no lo añade
+  const cambiar = (x, delta, nuevo) => {
+    if (x) hacer({ tipo: 'extra.cantidad', idExtra: x.id, cantidad: (x.cantidad || 1) + delta });
+    else if (delta > 0) {
+      hacer({ tipo: 'extra.anadir', semana, idExtra: Math.random().toString(16).slice(2, 10), cantidad: delta, ...nuevo });
+      mensaje(`Añadido: ${nuevo.nombre}`);
+    }
+  };
+  const porProducto = (p) => (delta) => cambiar(delProducto(p), delta, { producto: p.id, productoDatos: p, nombre: p.nombre, precio: p.precio, cat: p.cat0 });
+  const fila = (p) => html`<${FilaProducto} p=${p} x=${delProducto(p)} cambiar=${porProducto(p)} />`;
+  const enLista = deSemana.length;
+  return html`<${Hoja} titulo="Añadir a la lista" cerrar=${cerrar}
+    pie=${html`<button class="principal" onClick=${cerrar}>Hecho${enLista ? ` · ${enLista} añadido${enLista > 1 ? 's' : ''} esta semana` : ''}</button>`}>
+    <div class="segmentos" role="tablist">
+      ${[['buscar', '🔍 Buscar'], ['secciones', '🗂️ Secciones'], ['otras', '🕘 Otras veces']].map(([k, t]) => html`<button type="button" role="tab"
+        aria-selected=${modo === k} class=${modo === k ? 'activo' : ''} onClick=${() => setModo(k)}>${t}</button>`)}
+    </div>
+    ${modo === 'buscar' && html`<${Buscador} pintar=${fila} placeholder="Lejía, galletas, chocolate, papel de cocina…"
+      textoLibre=${(t) => cambiar(delTexto(t), 1, { nombre: t })} />`}
+    ${modo === 'secciones' && html`<${Secciones} fila=${fila} />`}
+    ${modo === 'otras' && html`<${OtrasVeces} e=${e} semana=${semana} fila=${fila} delTexto=${delTexto} cambiar=${cambiar} />`}
   <//>`;
+}
+
+/** Recorre el catálogo de Mercadona por secciones, como los pasillos de la tienda. */
+function Secciones({ fila }) {
+  const [secciones, setSecciones] = useState(null);
+  const [sec, setSec] = useGuardado('menu.anadirSeccion', null);
+  const [sub, setSub] = useState(null);
+  const [prods, setProds] = useState(null);
+  useEffect(() => { seccionesCatalogo().then(setSecciones); }, []);
+  const s = secciones && secciones.find((x) => x.nombre === sec);
+  const subActual = s && (s.sub.find((x) => x.nombre === sub) ? sub : s.sub[0] && s.sub[0].nombre);
+  useEffect(() => {
+    if (!s) return undefined;
+    let vivo = true;
+    setProds(null);
+    catalogoSeccion(s.nombre, subActual).then((r) => vivo && setProds(r)).catch(() => vivo && setProds('error'));
+    return () => { vivo = false; };
+  }, [sec, subActual, !!s]);
+  if (!secciones) return html`<p class="ayuda">Cargando secciones…</p>`;
+  if (!secciones.length) return html`<p class="ayuda">Sin conexión con el servidor: prueba a buscar o en «Otras veces».</p>`;
+  if (!s) {
+    return html`<ul class="secciones">${secciones.map((x) => html`<li key=${x.nombre}><button type="button" onClick=${() => { setSec(x.nombre); setSub(null); }}>
+      <span class="icono-seccion">${ICONOS_SECCION[x.nombre] || '🛒'}</span><span>${x.nombre}</span><small>${x.n}</small>
+    </button></li>`)}</ul>`;
+  }
+  return html`<div>
+    <button type="button" class="volver" onClick=${() => setSec(null)}>‹ Todas las secciones</button>
+    <h3 class="titulo-seccion">${ICONOS_SECCION[s.nombre] || '🛒'} ${s.nombre}</h3>
+    ${s.sub.length > 1 && html`<div class="fila-chips desliza">${s.sub.map((x) => html`<${Chip} key=${x.nombre} activo=${x.nombre === subActual} onClick=${() => setSub(x.nombre)}>${x.nombre}<//>`)}</div>`}
+    ${prods === null ? html`<p class="ayuda">Cargando…</p>`
+      : prods === 'error' ? html`<p class="ayuda">Sin conexión con el servidor.</p>`
+        : html`<div class="lista-productos">${prods.map((p) => html`<div key=${p.id}>${fila(p)}</div>`)}</div>`}
+  </div>`;
+}
+
+/** Lo que se ha añadido a mano otras semanas, lo más repetido primero. */
+function OtrasVeces({ e, semana, fila, delTexto, cambiar }) {
+  const usados = useMemo(() => {
+    const m = new Map();
+    for (const x of e.extras) {
+      if (x.semana === semana) continue;
+      const k = x.producto ? 'p:' + x.producto : 't:' + x.nombre.toLowerCase();
+      const u = m.get(k) || { x, veces: 0, ultima: '' };
+      u.veces++;
+      if (x.semana >= u.ultima) { u.ultima = x.semana; u.x = x; }
+      m.set(k, u);
+    }
+    return [...m.values()].sort((a, b) => b.veces - a.veces || b.ultima.localeCompare(a.ultima));
+  }, [e.extras, semana]);
+  if (!usados.length) return html`<p class="ayuda">Aquí saldrá lo que añadáis a mano (limpieza, caprichos…) para volver a pedirlo de un toque.</p>`;
+  const cuando = (u) => (u.veces > 1 ? `${u.veces} veces · ` : '') + 'última: semana ' + N.etiquetaSemana(u.ultima);
+  return html`<div class="lista-productos">${usados.map((u) => {
+    const p = u.x.producto && e.productos[u.x.producto];
+    if (p) return html`<div key=${'p' + p.id}>${fila(p)}<small class="cuando">${cuando(u)}</small></div>`;
+    const t = u.x.nombre;
+    return html`<div key=${'t' + t}><${FilaProducto} p=${{ nombre: t }} x=${delTexto(t)} sub=${'sin producto de Mercadona · ' + cuando(u)}
+      cambiar=${(d) => cambiar(delTexto(t), d, { nombre: t, precio: u.x.precio, cat: u.x.cat })} /></div>`;
+  })}</div>`;
 }
 
 /* ---------- Recetas ---------- */

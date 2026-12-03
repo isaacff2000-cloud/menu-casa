@@ -176,6 +176,21 @@ test('operaciones: se validan y no se repiten', () => {
   assert.equal(db.prepare("SELECT por FROM extra WHERE nombre = 'Lejía'").get().por, 'Isaac');
 });
 
+test('extras sueltos: cambiar la cantidad y quitarlos al llegar a cero', () => {
+  const { db } = baseImportada();
+  const r = aplicar(db, [
+    { id: 'c1', tipo: 'extra.anadir', semana: '2026-01-10', idExtra: 'gal', nombre: 'Galletas', cantidad: 1 },
+    { id: 'c2', tipo: 'marcar', semana: '2026-01-10', clave: 'x:gal', estado: 'carro' },
+    { id: 'c3', tipo: 'extra.cantidad', idExtra: 'gal', cantidad: 3 },
+    { id: 'c4', tipo: 'extra.cantidad', idExtra: 'gal', cantidad: 'mucho' },
+  ], 'Isaac');
+  assert.deepEqual(r.map((x) => x.ok), [true, true, true, false]);
+  assert.equal(db.prepare("SELECT cantidad FROM extra WHERE id = 'gal'").get().cantidad, 3);
+  aplicar(db, [{ id: 'c5', tipo: 'extra.cantidad', idExtra: 'gal', cantidad: 0 }], 'Isaac');
+  assert.equal(db.prepare("SELECT 1 FROM extra WHERE id = 'gal'").get(), undefined);
+  assert.equal(db.prepare("SELECT 1 FROM marca WHERE clave = 'x:gal'").get(), undefined);
+});
+
 function pedir(puerto, metodo, ruta, cuerpo, cabeceras = {}) {
   return new Promise((ok, mal) => {
     const req = request({ host: '127.0.0.1', port: puerto, method: metodo, path: ruta, headers: { 'Content-Type': 'application/json', ...cabeceras } }, (res) => {
@@ -215,6 +230,12 @@ test('servidor: API, ETag, avisos en directo y archivos', async () => {
     sse.destroy();
 
     assert.equal((await pedir(p, 'GET', '/api/catalogo?q=lej')).json()[0].id, '931');
+    const secciones = (await pedir(p, 'GET', '/api/catalogo/secciones')).json();
+    const limpieza = secciones.find((x) => x.nombre === db.prepare("SELECT cat0 FROM producto WHERE id = '931'").get().cat0);
+    assert.ok(limpieza && limpieza.n > 0 && limpieza.sub.length > 0);
+    const sub = limpieza.sub[0].nombre;
+    const enSeccion = (await pedir(p, 'GET', `/api/catalogo?cat0=${encodeURIComponent(limpieza.nombre)}&cat1=${encodeURIComponent(sub)}`)).json();
+    assert.ok(enSeccion.length > 0 && enSeccion.every((x) => x.cat0 === limpieza.nombre && x.cat1 === sub));
     const lista = (await pedir(p, 'GET', `/api/lista?semana=${SEM}`)).json();
     assert.ok(lista.lineas.length > 0 && lista.productos['902']);
     assert.equal((await pedir(p, 'GET', '/')).texto, '<h1>hola</h1>');

@@ -29,6 +29,13 @@ const LOCAL = {
     e.extras.push({ id: o.idExtra, semana: o.semana, producto: o.producto || null, nombre: o.nombre, cantidad: Number(o.cantidad) || 1,
       precio: o.precio ?? null, cat: o.cat || null, por: e.yo || null, creado: new Date().toISOString() });
   },
+  'extra.cantidad'(e, o) {
+    const n = Number(o.cantidad);
+    if (!(n > 0)) return LOCAL['extra.quitar'](e, o);
+    const x = e.extras.find((y) => y.id === o.idExtra);
+    if (x) x.cantidad = n;
+    return undefined;
+  },
   'extra.quitar'(e, o) {
     e.extras = e.extras.filter((x) => x.id !== o.idExtra);
     for (const s of Object.values(e.marcas)) delete s['x:' + o.idExtra];

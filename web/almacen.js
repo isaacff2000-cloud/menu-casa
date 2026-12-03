@@ -137,3 +137,23 @@ export async function buscarCatalogo(q, limite = 30) {
   if (!r.ok) throw new Error('Sin conexión con el servidor');
   return r.json();
 }
+
+/** Productos de una sección del catálogo (cat1 opcional). */
+export async function catalogoSeccion(cat0, cat1, limite = 300) {
+  const r = await fetch(`/api/catalogo?cat0=${encodeURIComponent(cat0)}${cat1 ? `&cat1=${encodeURIComponent(cat1)}` : ''}&limite=${limite}`);
+  if (!r.ok) throw new Error('Sin conexión con el servidor');
+  return r.json();
+}
+
+/** Secciones del catálogo; se guardan para verlas aunque no haya cobertura. */
+export async function seccionesCatalogo() {
+  try {
+    const r = await fetch('/api/catalogo/secciones');
+    if (!r.ok) throw new Error();
+    const s = await r.json();
+    try { localStorage.setItem('menu.secciones', JSON.stringify(s)); } catch { /* */ }
+    return s;
+  } catch {
+    try { return JSON.parse(localStorage.getItem('menu.secciones')) || []; } catch { return []; }
+  }
+}

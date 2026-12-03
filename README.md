@@ -16,8 +16,9 @@ Este repositorio solo tiene código: ningún dato, receta, correo ni clave. Los 
 - API con cambios en directo (SSE) y operaciones que no se repiten aunque lleguen dos veces.
 - Copia de seguridad cada noche (30 días).
 - App web instalable (Android e iPhone): menú de la semana con sugerencias, guarniciones y quién come;
-  lista de la compra por pasillos con fotos y precios de Mercadona, compartida en directo; extras del
-  catálogo completo (limpieza, higiene…); recetas; revisión de productos; funciona sin cobertura.
+  lista de la compra por pasillos con fotos y precios de Mercadona, compartida en directo; productos sueltos
+  fuera del menú (limpieza, hogar, caprichos…) buscando, por secciones del catálogo o repitiendo los de otras
+  semanas, con cantidades; recetas; revisión de productos; funciona sin cobertura.
 
 ## Instalar en el portátil (Bazzite / Fedora Atomic)
 

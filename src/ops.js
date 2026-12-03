@@ -48,6 +48,13 @@ export const OPS = {
     db.prepare('INSERT INTO extra (id, semana, producto, nombre, cantidad, precio, cat, por, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(o.idExtra || randomUUID().slice(0, 8), o.semana, o.producto || null, String(o.nombre).trim(), Number(o.cantidad) || 1, o.precio ?? null, o.cat || null, o.por, ahora());
   },
+  'extra.cantidad'(db, o) {
+    const n = Number(o.cantidad);
+    exigir(Number.isFinite(n), 'Cantidad mal formada');
+    if (n <= 0) return OPS['extra.quitar'](db, o);
+    db.prepare('UPDATE extra SET cantidad = ? WHERE id = ?').run(n, o.idExtra);
+    return undefined;
+  },
   'extra.quitar'(db, o) {
     db.prepare('DELETE FROM extra WHERE id = ?').run(o.idExtra);
     db.prepare("DELETE FROM marca WHERE clave = ?").run('x:' + o.idExtra);

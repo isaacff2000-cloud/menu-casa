@@ -152,3 +152,27 @@ dl.datos dt { color: var(--suave); } dl.datos dd { margin: 0; }
 .toast { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + var(--abajo)); z-index: 30; background: var(--tinta); color: var(--fondo);
   padding: 10px 16px; border-radius: 12px; max-width: 90vw; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
 .toast.error { background: var(--peligro); color: #fff; }
+
+/* Añadir productos sueltos */
+.segmentos { display: flex; gap: 4px; padding: 3px; margin-bottom: 10px; background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px; }
+.segmentos button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 8px 4px; font-size: 14px; color: var(--suave); }
+.segmentos button.activo { background: var(--tarjeta); color: var(--acento); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.fila-producto { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--borde); }
+.fila-producto .nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fila-producto .nombre small { color: var(--suave); }
+.fila-producto.en-lista .nombre > span { color: var(--acento); font-weight: 600; }
+.fila-producto .mas { flex: none; width: 44px; height: 40px; border: 1px solid var(--acento); color: var(--acento); background: none; border-radius: 12px; font-size: 20px; }
+.fila-producto .paso { flex: none; }
+.fila-producto .paso button { width: 36px; }
+.fila-producto .paso span { min-width: 28px; }
+.opciones li .fila-producto { border-bottom: 1px solid var(--borde); }
+.cuando { display: block; margin: -4px 0 4px 56px; color: var(--suave); font-size: 12px; }
+.secciones { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.secciones button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px;
+  border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); text-align: left; font-size: 14px; }
+.secciones small { color: var(--suave); }
+.icono-seccion { font-size: 22px; }
+.volver { border: 0; background: none; color: var(--acento); padding: 4px 0; }
+.titulo-seccion { margin: 4px 0 6px; }
+.fila-chips.desliza { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.fila-chips.desliza .chip { flex: none; }
