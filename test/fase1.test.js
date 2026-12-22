@@ -13,7 +13,7 @@ import { candidatos, veredicto, fichas, enlazarTodo } from '../src/enlazar.js';
 import { cargarEstado } from '../src/estado.js';
 import { aplicar } from '../src/ops.js';
 import { crearServidor } from '../src/servidor.js';
-import { copiaLocal, programar } from '../src/tareas.js';
+import { copiaLocal, programar, restaurarCopia } from '../src/tareas.js';
 import * as N from '../src/nucleo.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -258,6 +258,27 @@ test('copias de seguridad: se guardan y se rotan', () => {
   assert.deepEqual(readdirSync(dir).sort(), ['menu-2026-01-02.db', 'menu-2026-01-03.db']);
   const copia = abrir(join(dir, 'menu-2026-01-03.db'));
   assert.equal(copia.prepare('SELECT COUNT(*) n FROM receta').get().n, 4);
+});
+
+test('restaurar: vuelve a la copia, aparta lo que había y rechaza lo que no vale', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'restaurar-'));
+  const ruta = join(dir, 'menu.db');
+  const db = abrir(ruta);
+  db.prepare("INSERT INTO meta (clave, valor) VALUES ('marca', 'antes')").run();
+  const copia = copiaLocal(db, join(dir, 'copias'), { fecha: '2026-01-01' });
+  db.prepare("UPDATE meta SET valor = 'después' WHERE clave = 'marca'").run();
+  // Sin cerrar: el último cambio sigue en el -wal, como tras un apagado brusco
+  const mala = join(dir, 'mala.db');
+  writeFileSync(mala, 'esto no es una base de datos');
+  assert.throws(() => restaurarCopia(mala, ruta));
+  assert.throws(() => restaurarCopia(join(dir, 'no-existe.db'), ruta), /Indica la copia/);
+  assert.throws(() => restaurarCopia(ruta, ruta), /base en uso/);
+  assert.equal(readdirSync(dir).filter((f) => f.includes('.antes-')).length, 0, 'si la copia no vale no se toca nada');
+  const { aparte } = restaurarCopia(copia, ruta);
+  const marca = (r) => { const x = abrir(r); const v = leerMeta(x, 'marca'); x.close(); return v; };
+  assert.equal(marca(ruta), 'antes');
+  assert.equal(marca(aparte), 'después');
+  db.close();
 });
 
 test('tareas: se hacen una vez al día y reintentan tras un fallo', async () => {

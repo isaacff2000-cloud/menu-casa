@@ -34,6 +34,18 @@ El script instala el servicio de Podman (arranca solo, se reinicia si falla y se
 solo con cada versión nueva), lo publica en vuestra red de Tailscale y, si queréis, evita que
 el portátil se suspenda.
 
+## Recuperar una copia
+
+Las copias diarias están en `~/.local/share/menu-casa/copias/`. Los datos que hubiera no se borran:
+quedan al lado como `menu.db.antes-…`.
+
+```bash
+systemctl --user stop menu-casa
+podman run --rm --userns=keep-id:uid=1000,gid=1000 -v ~/.local/share/menu-casa:/datos:Z \
+  ghcr.io/isaacff2000-cloud/menu-casa node src/cli.js restaurar /datos/copias/menu-AAAA-MM-DD.db
+systemctl --user start menu-casa
+```
+
 ## Desarrollo
 
 ```bash

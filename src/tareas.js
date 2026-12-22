@@ -1,7 +1,8 @@
 // Tareas automáticas: catálogo de Mercadona cada mañana y copia de seguridad cada noche.
 // Si el portátil estaba apagado a esa hora, la tarea se hace en cuanto arranca.
-import { readdirSync, unlinkSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, unlinkSync, mkdirSync, existsSync, copyFileSync, renameSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { join, resolve } from 'node:path';
 import { leerMeta, ponerMeta, registrar } from './db.js';
 import { actualizarMercadona } from './mercadona.js';
 import { enlazarTodo } from './enlazar.js';
@@ -23,6 +24,28 @@ export function copiaLocal(db, carpeta, { dias = 30, fecha = horaLocal().fecha }
   const copias = readdirSync(carpeta).filter((f) => /^menu-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
   for (const f of copias.slice(0, Math.max(0, copias.length - dias))) unlinkSync(join(carpeta, f));
   return destino;
+}
+
+/** Sustituye la base por una copia (con el servicio parado). Lo que había se aparta, no se borra. */
+export function restaurarCopia(origen, rutaDb) {
+  if (!origen || !existsSync(origen)) throw new Error('Indica la copia a restaurar (archivo .db)');
+  if (resolve(origen) === resolve(rutaDb)) throw new Error('Esa es la base en uso, no una copia');
+  // Se comprueba la copia antes de tocar nada
+  const prueba = new DatabaseSync(origen, { readOnly: true });
+  let recetas;
+  try {
+    const estado = prueba.prepare('PRAGMA integrity_check').get().integrity_check;
+    if (estado !== 'ok') throw new Error('La copia está dañada: ' + estado);
+    recetas = prueba.prepare('SELECT COUNT(*) AS n FROM receta').get().n;
+  } finally { prueba.close(); }
+  let aparte = null;
+  if (existsSync(rutaDb)) {
+    aparte = `${rutaDb}.antes-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+    // El -wal puede tener cambios aún sin volcar: se aparta con su base
+    for (const x of ['', '-wal', '-shm']) if (existsSync(rutaDb + x)) renameSync(rutaDb + x, aparte + x);
+  }
+  copyFileSync(origen, rutaDb);
+  return { recetas, aparte };
 }
 
 const TAREAS = [

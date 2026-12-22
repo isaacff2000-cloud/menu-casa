@@ -5,6 +5,7 @@
 //   mercadona [catalogo.json]   actualiza el catálogo ahora (o desde un archivo descargado)
 //   enlazar                     vuelve a buscar producto para los ingredientes sin revisar
 //   copia                       hace una copia de seguridad ahora
+//   restaurar <copia.db>        sustituye los datos por una copia (con el servicio parado)
 //   resumen                     cuenta lo que hay en la base de datos
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -15,7 +16,7 @@ import { importarLibro, completarImportacion } from './importar.js';
 import { actualizarMercadona } from './mercadona.js';
 import { enlazarTodo } from './enlazar.js';
 import { crearServidor } from './servidor.js';
-import { programar, copiaLocal } from './tareas.js';
+import { programar, copiaLocal, restaurarCopia } from './tareas.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATOS = process.env.MENU_DATOS || join(RAIZ, 'datos');
@@ -25,7 +26,8 @@ const VERSION = process.env.MENU_VERSION || JSON.parse(readFileSync(join(RAIZ, '
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 const [orden, arg] = process.argv.slice(2);
-const db = abrir(RUTA_DB);
+// «restaurar» no abre la base: la va a sustituir
+const db = orden === 'restaurar' ? null : abrir(RUTA_DB);
 
 const ordenes = {
   async servir() {
@@ -55,6 +57,11 @@ const ordenes = {
   },
   async enlazar() { log(JSON.stringify(enlazarTodo(db, { soloSinEnlace: arg === '--solo-sin' }))); },
   async copia() { log('Copia:', copiaLocal(db, COPIAS)); },
+  async restaurar() {
+    const { recetas, aparte } = restaurarCopia(arg, RUTA_DB);
+    if (aparte) log('Los datos que había se guardan en', aparte);
+    log(`Restaurada la copia (${recetas} recetas). Arranca de nuevo el servicio.`);
+  },
   async resumen() {
     for (const t of ['producto', 'ingrediente', 'receta', 'receta_ing', 'plan', 'extra', 'marca', 'habitual', 'despensa', 'cambio']) {
       log(t.padEnd(12), db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n);
@@ -65,4 +72,4 @@ const ordenes = {
 
 const fn = ordenes[orden];
 if (!fn) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 9).join('\n').replace(/^\/\/ ?/gm, '')); process.exit(orden ? 1 : 0); }
-fn().then(() => { if (orden !== 'servir') db.close(); }).catch((e) => { console.error('Error:', e.message); process.exit(1); });
+fn().then(() => { if (orden !== 'servir') db?.close(); }).catch((e) => { console.error('Error:', e.message); process.exit(1); });

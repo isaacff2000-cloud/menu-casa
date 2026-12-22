@@ -12,7 +12,7 @@ Repositorio público: antes del commit, `bash deploy/comprobar_limpio.sh`.
 
 ## Volver atrás
 - **Código:** `git revert` y publicar. Cada versión queda también en ghcr con la etiqueta `versión-commit`.
-- **Datos:** `~/.local/share/menu-casa/menu.db`, copias diarias en `copias/`. No hay orden de restaurar: para el servicio, aparta `menu.db`, `menu.db-wal` y `menu.db-shm`, copia la elegida como `menu.db` y arranca.
+- **Datos:** `~/.local/share/menu-casa/menu.db`, copias diarias en `copias/`. Se restaura con `src/cli.js restaurar` y el servicio parado; orden exacta en el README.
 
 Puertos: 8787 en local, 443 en Tailscale.
 
